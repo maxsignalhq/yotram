@@ -107,7 +107,15 @@ describe('git WebSocket protocol', () => {
     const checkoutResponses: any[] = [];
     ws.on('message', raw => checkoutResponses.push(JSON.parse(raw.toString())));
     ws.send(JSON.stringify({ type: 'git:checkout', name: 'feature' }));
-    await new Promise(resolve => setTimeout(resolve, 200));
+    // Poll instead of a fixed sleep: git status/branches spawn processes and
+    // can take longer than a hard-coded delay on slow CI runners.
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline && !(
+      checkoutResponses.some(m => m.type === 'git:status' && m.branch === 'feature') &&
+      checkoutResponses.some(m => m.type === 'git:branches')
+    )) {
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
     expect(checkoutResponses.some(m => m.type === 'git:status' && m.branch === 'feature')).toBe(true);
     expect(checkoutResponses.some(m => m.type === 'git:branches')).toBe(true);
     await run('git', ['checkout', 'main'], { cwd: root });
