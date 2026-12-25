@@ -4,17 +4,23 @@ import { Terminal } from '../src/components/Terminal';
 import type { WsClient, ServerMessage } from '../src/wsClient';
 
 const writeSpy = vi.fn();
+// The component calls these with `new`, so the implementations must be
+// constructible: arrow functions throw "is not a constructor" under vitest 5.
 vi.mock('xterm', () => ({
-  Terminal: vi.fn().mockImplementation(() => ({
-    open: vi.fn(),
-    onData: vi.fn(),
-    write: writeSpy,
-    loadAddon: vi.fn(),
-    dispose: vi.fn(),
-  })),
+  Terminal: vi.fn().mockImplementation(function () {
+    return {
+      open: vi.fn(),
+      onData: vi.fn(),
+      write: writeSpy,
+      loadAddon: vi.fn(),
+      dispose: vi.fn(),
+    };
+  }),
 }));
 vi.mock('xterm-addon-fit', () => ({
-  FitAddon: vi.fn().mockImplementation(() => ({ fit: vi.fn() })),
+  FitAddon: vi.fn().mockImplementation(function () {
+    return { fit: vi.fn() };
+  }),
 }));
 
 function fakeClient() {

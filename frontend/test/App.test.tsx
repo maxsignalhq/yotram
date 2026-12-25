@@ -3,6 +3,26 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
 import App from '../src/App';
 
+// jsdom does not implement window.matchMedia, and the tests below spy on it
+// (xterm needs it). vi.spyOn throws on an undefined property, so install a
+// minimal stub first; the spies still wrap and restore it per test.
+if (typeof window.matchMedia !== 'function') {
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    configurable: true,
+    value: (query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  });
+}
+
 // vi.mock factories are hoisted above regular top-level declarations (even
 // ones written earlier in the source), so a plain `class FakeWsClient {...}`
 // referenced from the factory below hits the temporal dead zone. Wrapping
